@@ -4,6 +4,7 @@ import com.rest_api.fs14backend.exceptions.NotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -20,8 +21,10 @@ public class UserController {
   private UserService userService;
 
   @PostMapping("/signup")
-  public User signup(@RequestBody User user) {
-    return userService.signup(user);
+  public User signup(@RequestBody User user, Authentication authentication) {
+    boolean callerIsAdmin = authentication != null && authentication.getAuthorities().stream()
+            .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+    return userService.signup(user, callerIsAdmin);
   }
 
   @PostMapping ("/login")

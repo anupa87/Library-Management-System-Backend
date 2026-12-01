@@ -46,7 +46,7 @@ public class User {
     this.role = role;
   }
 
-  enum Role {
+  public enum Role {
     USER,
     ADMIN
   }

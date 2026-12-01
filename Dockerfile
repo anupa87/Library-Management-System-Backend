@@ -1,14 +1,16 @@
-#
 # Build stage
-#
-FROM maven:3.8.2-openjdk-17 AS build
-COPY . .
-RUN mvn clean package -DskipTests
+FROM maven:3.9-eclipse-temurin-17 AS build
+WORKDIR /app
+COPY pom.xml .
+RUN mvn -q dependency:go-offline
+COPY src ./src
+RUN mvn -q clean package -DskipTests
 
-#
-# Package stage
-#
-FROM openjdk:17-jdk-slim
-COPY --from=build /target/fs14-backend-0.0.1-SNAPSHOT.jar fs14-backend.jar
+# Runtime stage
+FROM eclipse-temurin:17-jre
+WORKDIR /app
+RUN useradd --system --uid 1001 app
+COPY --from=build /app/target/fs14-backend-0.0.1-SNAPSHOT.jar app.jar
+USER app
 EXPOSE 8080
-ENTRYPOINT ["java","-jar","fs14-backend.jar"]
+ENTRYPOINT ["java", "-jar", "app.jar"]
