@@ -19,4 +19,8 @@ public class LibraryUserDetails extends User {
   public UUID getUserId() {
     return userId;
   }
+
+  public boolean isAdmin() {
+    return getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+  }
 }

@@ -1,5 +1,6 @@
 package com.rest_api.fs14backend.transaction;
 
+import com.rest_api.fs14backend.SecurityConfig.LibraryUserDetails;
 import com.rest_api.fs14backend.book.Book;
 import com.rest_api.fs14backend.book.BookRepository;
 import com.rest_api.fs14backend.exceptions.NotFoundException;
@@ -26,9 +27,7 @@ public class TransactionService {
   private UserRepository userRepository;
 
   @Transactional
-  public Transaction borrowBook(TransactionDTO transactionDTO) {
-    UUID bookId = transactionDTO.getBookId();
-    UUID userId = transactionDTO.getUserId();
+  public Transaction borrowBook(UUID bookId, UUID userId) {
     Book book = bookRepository.findById(bookId)
             .orElseThrow(() -> new NotFoundException("Book not found"));
 
@@ -42,14 +41,12 @@ public class TransactionService {
       throw new IllegalStateException("The book is already borrowed.");
     }
 
-    transactionDTO.setStatus(Transaction.BorrowStatus.BORROWED);
-
     Transaction transaction = new Transaction(
             book,
             user,
-            transactionDTO.getBorrowedDate(),
+            LocalDate.now(),
             null,
-            transactionDTO.getStatus()
+            Transaction.BorrowStatus.BORROWED
     );
     Transaction savedTransaction = transactionRepository.save(transaction);
     // Update the book status to NOT_AVAILABLE
@@ -63,14 +60,23 @@ public class TransactionService {
     return transactionRepository.findAll();
   }
 
-  public Transaction getTransactionById(UUID transactionId) {
-    return transactionRepository.findById(transactionId).orElseThrow(() -> new NotFoundException("Transaction not found"));
+  public List<Transaction> getTransactionsForUser(UUID userId) {
+    return transactionRepository.findByUser_UserId(userId);
+  }
+
+  /** Returns the transaction if the caller borrowed it or is an admin; otherwise responds 404. */
+  public Transaction getTransactionFor(UUID transactionId, LibraryUserDetails caller) {
+    Transaction transaction = transactionRepository.findById(transactionId)
+            .orElseThrow(() -> new NotFoundException("Transaction not found"));
+    if (!caller.isAdmin() && !transaction.getUser().getUserId().equals(caller.getUserId())) {
+      throw new NotFoundException("Transaction not found");
+    }
+    return transaction;
   }
 
   @Transactional
-  public void returnBook(UUID transactionId) {
-    Transaction transaction = transactionRepository.findById(transactionId)
-            .orElseThrow(() -> new NotFoundException("Transaction not found"));
+  public Transaction returnBook(UUID transactionId, LibraryUserDetails caller) {
+    Transaction transaction = getTransactionFor(transactionId, caller);
 
     // Check if the book has already been returned
     if (transaction.getStatus() == Transaction.BorrowStatus.RETURNED) {
@@ -83,11 +89,12 @@ public class TransactionService {
     // Set the status to RETURNED
     transaction.setStatus(Transaction.BorrowStatus.RETURNED);
 
-    transactionRepository.save(transaction);
+    Transaction saved = transactionRepository.save(transaction);
 
     // Update the book status to AVAILABLE
     Book book = transaction.getBook();
     book.setStatus(Book.BookStatus.AVAILABLE);
     bookRepository.save(book);
+    return saved;
   }
 }
