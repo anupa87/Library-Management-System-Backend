@@ -8,7 +8,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import com.rest_api.fs14backend.user.User.Role;
 import com.rest_api.fs14backend.exceptions.NotFoundException;
-import org.springframework.web.bind.annotation.RequestBody;
 
 import java.util.HashMap;
 import java.util.List;
@@ -29,13 +28,18 @@ public class UserService {
   @Autowired
   private JwtUtils jwtUtils;
 
-  public User signup(User user) {
-    User newUser = new User(user.getFirstName(), user.getLastName(), user.getEmail(), passwordEncoder.encode(user.getPassword()), user.getRole());
+  /**
+   * Public sign-up always creates a USER. Only a signed-in admin may choose another role
+   * (the admin "Add user" form reuses this endpoint).
+   */
+  public User signup(User user, boolean callerIsAdmin) {
+    Role role = callerIsAdmin && user.getRole() != null ? user.getRole() : Role.USER;
+    User newUser = new User(user.getFirstName(), user.getLastName(), user.getEmail(), passwordEncoder.encode(user.getPassword()), role);
     userRepository.save(newUser);
     return newUser;
   }
 
-  public Map <String, String> login(@RequestBody AuthRequest authRequest){
+  public Map<String, String> login(AuthRequest authRequest) {
     authenticationManager.authenticate(
             new UsernamePasswordAuthenticationToken(
                     authRequest.getEmail(),
@@ -52,7 +56,7 @@ public class UserService {
     return userRepository.save(user);
   }
   public User addUser(User user) {
-    return userRepository.save(user);
+    return signup(user, true);
   }
 
   public List<User> getAllUsers() {

@@ -4,9 +4,13 @@ import com.rest_api.fs14backend.user.User;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
+import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
+import java.nio.charset.StandardCharsets;
+import java.security.Key;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
@@ -14,9 +18,13 @@ import java.util.function.Function;
 
 @Service
 public class JwtUtils {
-  final String secret = "ThisIsAMuchLongerPasswordOhBoysDoINeedMoreCharacters";
+  private final Key key;
 
-  // secret variable to be moved to .env
+  public JwtUtils(@Value("${app.jwt.secret}") String secret) {
+    // HS256 needs a key of at least 256 bits; Keys.hmacShaKeyFor rejects shorter secrets at startup
+    this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+  }
+
   public String generateToken(User user) {
     Map<String, Object> claims = new HashMap<>();
     claims.put("user_id", user.getUserId());
@@ -34,7 +42,7 @@ public class JwtUtils {
             .setSubject(subject)
             .setIssuedAt(new Date(System.currentTimeMillis()))
             .setExpiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 10))
-            .signWith(SignatureAlgorithm.HS256, secret).compact();
+            .signWith(key, SignatureAlgorithm.HS256).compact();
   }
 
   public String extractUsername(String token) {
@@ -51,7 +59,7 @@ public class JwtUtils {
   }
 
   private Claims extractAllClaims(String token) {
-    return Jwts.parser().setSigningKey(secret).parseClaimsJws(token).getBody();
+    return Jwts.parserBuilder().setSigningKey(key).build().parseClaimsJws(token).getBody();
   }
 
   private Boolean isTokenExpired(String token) {
