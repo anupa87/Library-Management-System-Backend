@@ -27,7 +27,7 @@ public class JwtUtils {
 
   public String generateToken(User user) {
     Map<String, Object> claims = new HashMap<>();
-    claims.put("user_id", user.getUserId());
+    claims.put("userId", user.getUserId());
     claims.put("email", user.getEmail());
     claims.put("role", user.getRole());
     claims.put("firstName", user.getFirstName());

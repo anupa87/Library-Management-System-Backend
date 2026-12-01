@@ -8,4 +8,6 @@ import java.util.UUID;
 
 public interface TransactionRepository extends JpaRepository < Transaction, UUID > {
   List<Transaction> findByBookAndStatus(Book book, Transaction.BorrowStatus status);
+
+  List<Transaction> findByUser_UserId(UUID userId);
 }

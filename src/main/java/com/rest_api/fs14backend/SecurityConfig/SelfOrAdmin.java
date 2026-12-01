@@ -21,8 +21,7 @@ public final class SelfOrAdmin implements AuthorizationManager<RequestAuthorizat
     if (auth == null || !auth.isAuthenticated() || !(auth.getPrincipal() instanceof LibraryUserDetails user)) {
       return new AuthorizationDecision(false);
     }
-    boolean isAdmin = user.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
     String requestedId = context.getVariables().get("userId");
-    return new AuthorizationDecision(isAdmin || user.getUserId().toString().equals(requestedId));
+    return new AuthorizationDecision(user.isAdmin() || user.getUserId().toString().equals(requestedId));
   }
 }
