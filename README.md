@@ -80,4 +80,4 @@ The tests check the access rules end to end: sign-up can't create an admin, a mi
 
 ## Background
 
-I built this during a full-stack bootcamp in 2023 and finished it in 2026. That pass closed security gaps in sign-up and role checks, moved secrets to configuration, scoped loans to the borrower, upgraded Spring Boot, and added tests, CI and docker compose.
+I built this during a full-stack bootcamp in 2023. Updated in 2026 for addressing security gaps in sign-up and role checks, moved secrets to configuration, scoped loans to the borrower, upgraded Spring Boot, and added tests, CI and docker compose.
