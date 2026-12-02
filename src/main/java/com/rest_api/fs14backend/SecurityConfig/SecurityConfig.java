@@ -72,7 +72,8 @@ public class SecurityConfig {
             .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
             .authorizeHttpRequests(auth -> auth
                     .requestMatchers(HttpMethod.POST, "/api/v1/signup", "/api/v1/login").permitAll()
-                    // Catalogue management is admin-only; browsing is open to any signed-in user
+                    // Anyone can browse the catalogue; managing it is admin-only
+                    .requestMatchers(HttpMethod.GET, "/api/v1/books/**", "/api/v1/authors/**", "/api/v1/categories/**").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/books/**", "/api/v1/authors/**", "/api/v1/categories/**").hasRole("ADMIN")
                     .requestMatchers(HttpMethod.PUT, "/api/v1/books/**", "/api/v1/authors/**", "/api/v1/categories/**").hasRole("ADMIN")
                     .requestMatchers(HttpMethod.DELETE, "/api/v1/books/**", "/api/v1/authors/**", "/api/v1/categories/**").hasRole("ADMIN")
